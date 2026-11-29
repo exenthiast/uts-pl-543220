@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BookController;
+use App\Http\Controllers\Api\BookLoanController;
 use App\Http\Controllers\HealthController;
 use Illuminate\Support\Facades\Route;
 
@@ -28,4 +29,9 @@ Route::middleware('auth:sanctum')->group(function () {
     
     // CRUD Book Resource
     Route::apiResource('books', BookController::class);
+
+    // Book Loans (Borrow & Return)
+    Route::get('/loans', [BookLoanController::class, 'index']);
+    Route::post('/books/{book}/borrow', [BookLoanController::class, 'borrow']);
+    Route::post('/loans/{loan}/return', [BookLoanController::class, 'returnBook']);
 });

@@ -5,6 +5,7 @@ import Navbar from './components/Navbar.vue';
 import LoginForm from './components/LoginForm.vue';
 import BookTable from './components/BookTable.vue';
 import BookModal from './components/BookModal.vue';
+import LoanList from './components/LoanList.vue';
 
 // State Autentikasi
 const token = ref(localStorage.getItem('auth_token') || null);
@@ -19,6 +20,13 @@ const isModalOpen = ref(false);
 const selectedBook = ref(null);
 const isSaving = ref(false);
 const serverValidationErrors = ref({});
+
+// State Peminjaman Buku
+const loans = ref([]);
+const isLoansLoading = ref(false);
+const borrowingBookId = ref(null);
+const returningLoanId = ref(null);
+const loanErrorMessage = ref('');
 
 // Feedback Notification
 const toastMessage = ref('');
@@ -36,6 +44,9 @@ const showToast = (message, type = 'success') => {
 const totalTitles = computed(() => books.value.length);
 const totalCopies = computed(() =>
   books.value.reduce((acc, curr) => acc + (Number(curr.stock) || 0), 0)
+);
+const activeLoansCount = computed(() =>
+  loans.value.filter((loan) => loan.returned_at === null).length
 );
 
 // Fetch Daftar Buku
@@ -69,7 +80,7 @@ const handleLogin = async ({ email, password }) => {
     localStorage.setItem('auth_user', JSON.stringify(userData));
 
     showToast(`Selamat datang kembali, ${userData.name}!`);
-    await fetchBooks();
+    await Promise.all([fetchBooks(), fetchLoans()]);
   } catch (error) {
     if (error.response && error.response.status === 422) {
       authError.value = error.response.data.message || 'Kredensial login tidak valid.';
@@ -91,6 +102,8 @@ const handleLogout = async () => {
     token.value = null;
     user.value = null;
     books.value = [];
+    loans.value = [];
+    loanErrorMessage.value = '';
     localStorage.removeItem('auth_token');
     localStorage.removeItem('auth_user');
     showToast('Sesi telah diakhiri. Sampai jumpa!');
@@ -158,16 +171,72 @@ const handleDeleteBook = async (id) => {
   }
 };
 
+// Peminjaman Buku: Ambil Daftar Pinjaman
+const fetchLoans = async () => {
+  if (!token.value) return;
+  isLoansLoading.value = true;
+  try {
+    const response = await apiClient.get('/loans');
+    loans.value = response.data.data || [];
+  } catch (error) {
+    if (error.response?.status !== 401) {
+      showToast('Gagal memuat daftar peminjaman dari server.', 'danger');
+    }
+  } finally {
+    isLoansLoading.value = false;
+  }
+};
+
+// Peminjaman Buku: Pinjam
+const handleBorrowBook = async (bookId) => {
+  borrowingBookId.value = bookId;
+  loanErrorMessage.value = '';
+  try {
+    const response = await apiClient.post(`/books/${bookId}/borrow`);
+    showToast(response.data.message || 'Buku berhasil dipinjam.');
+    await Promise.all([fetchBooks(), fetchLoans()]);
+  } catch (error) {
+    const message =
+      error.response?.data?.message ||
+      'Gagal meminjam buku.';
+    loanErrorMessage.value = message;
+    showToast(message, 'danger');
+  } finally {
+    borrowingBookId.value = null;
+  }
+};
+
+// Peminjaman Buku: Kembalikan
+const handleReturnLoan = async (loanId) => {
+  returningLoanId.value = loanId;
+  loanErrorMessage.value = '';
+  try {
+    const response = await apiClient.post(`/loans/${loanId}/return`);
+    showToast(response.data.message || 'Buku berhasil dikembalikan.');
+    await Promise.all([fetchBooks(), fetchLoans()]);
+  } catch (error) {
+    const message =
+      error.response?.data?.message ||
+      'Gagal mengembalikan buku.';
+    loanErrorMessage.value = message;
+    showToast(message, 'danger');
+  } finally {
+    returningLoanId.value = null;
+  }
+};
+
 onMounted(() => {
   window.addEventListener('auth:unauthorized', () => {
     token.value = null;
     user.value = null;
     books.value = [];
+    loans.value = [];
+    loanErrorMessage.value = '';
     authError.value = 'Sesi Anda telah kedaluwarsa. Silakan masuk kembali.';
   });
 
   if (token.value) {
-    fetchBooks();
+    Promise.all([fetchBooks(), fetchLoans()]);
   }
 });
 </script>
@@ -218,17 +287,37 @@ onMounted(() => {
             <span class="metric-value">{{ totalCopies }}</span>
           </div>
           <div class="metric-box">
+            <span class="metric-label">Pinjaman Aktif Saya</span>
+            <span class="metric-value">{{ activeLoansCount }} / 3</span>
+          </div>
+          <div class="metric-box">
             <span class="metric-label">Status Sinkronisasi API</span>
             <span class="metric-badge">Tersambung (Sanctum)</span>
           </div>
+        </div>
+
+        <!-- Alert Validasi Aturan Bisnis Peminjaman -->
+        <div v-if="loanErrorMessage" class="loan-alert" role="alert">
+          <span>{{ loanErrorMessage }}</span>
+          <button class="loan-alert-close" @click="loanErrorMessage = ''" aria-label="Tutup">×</button>
         </div>
 
         <!-- Table View -->
         <BookTable
           :books="books"
           :loading="isBooksLoading"
+          :borrowing-book-id="borrowingBookId"
           @edit="openEditModal"
           @delete="handleDeleteBook"
+          @borrow="handleBorrowBook"
+        />
+
+        <!-- Daftar Peminjaman Buku -->
+        <LoanList
+          :loans="loans"
+          :loading="isLoansLoading"
+          :returning-loan-id="returningLoanId"
+          @return-loan="handleReturnLoan"
         />
       </div>
     </main>
@@ -337,6 +426,28 @@ onMounted(() => {
   font-weight: 600;
   color: var(--color-success);
   margin-top: 0.25rem;
+}
+
+.loan-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1.15rem;
+  background-color: var(--color-danger-light);
+  border: 1px solid var(--color-danger-border);
+  color: var(--color-danger);
+  border-radius: var(--radius-md);
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.loan-alert-close {
+  background: transparent;
+  color: var(--color-danger);
+  padding: 0 0.4rem;
+  font-size: 1.15rem;
+  line-height: 1;
 }
 
 @media (max-width: 640px) {

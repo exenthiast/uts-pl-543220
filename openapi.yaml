@@ -1,0 +1,236 @@
+openapi: 3.0.3
+info:
+  title: UTS Perpustakaan API - Fitur Peminjaman Buku (book-loans)
+  version: 1.0.0
+  description: Kontrak endpoint REST API untuk peminjaman dan pengembalian buku pada aplikasi UTS KEPL.
+
+servers:
+  - url: http://localhost:8000/api
+    description: Local / Docker Backend API
+
+security:
+  - bearerAuth: []
+
+paths:
+  /loans:
+    get:
+      summary: Daftar peminjaman milik pengguna yang sedang login
+      tags:
+        - Book Loans
+      responses:
+        "200":
+          description: Daftar peminjaman berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Daftar peminjaman berhasil diambil.
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/BookLoanWithBook"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+  /books/{book}/borrow:
+    post:
+      summary: Meminjam satu eksemplar buku
+      tags:
+        - Book Loans
+      parameters:
+        - name: book
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: ID buku yang akan dipinjam
+      responses:
+        "201":
+          description: Buku berhasil dipinjam dan stok berkurang 1
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Buku berhasil dipinjam.
+                  data:
+                    $ref: "#/components/schemas/BookLoanWithBook"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "422":
+          description: Ditolak aturan bisnis (kuota 3 aktif penuh, stok habis, atau buku masih aktif dipinjam)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+              examples:
+                quotaExceeded:
+                  summary: Kuota maksimal 3 pinjaman aktif tercapai
+                  value:
+                    message: Maksimal 3 peminjaman aktif per pengguna telah tercapai.
+                    errors:
+                      loan:
+                        - Maksimal 3 peminjaman aktif per pengguna telah tercapai.
+                outOfStock:
+                  summary: Stok buku habis
+                  value:
+                    message: Stok buku sedang habis.
+                    errors:
+                      book:
+                        - Stok buku sedang habis.
+                alreadyBorrowed:
+                  summary: Buku yang sama masih aktif dipinjam
+                  value:
+                    message: Anda masih memiliki peminjaman aktif untuk buku ini.
+                    errors:
+                      book:
+                        - Anda masih memiliki peminjaman aktif untuk buku ini.
+
+  /loans/{loan}/return:
+    post:
+      summary: Mengembalikan buku yang sedang dipinjam
+      tags:
+        - Book Loans
+      parameters:
+        - name: loan
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: ID transaksi peminjaman
+      responses:
+        "200":
+          description: Buku berhasil dikembalikan dan stok bertambah 1
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Buku berhasil dikembalikan.
+                  data:
+                    $ref: "#/components/schemas/BookLoanWithBook"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          description: Transaksi peminjaman bukan milik pengguna yang sedang login
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Anda tidak memiliki akses untuk mengembalikan peminjaman ini.
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "422":
+          description: Peminjaman sudah pernah dikembalikan sebelumnya
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+              example:
+                message: Peminjaman ini sudah dikembalikan sebelumnya.
+                errors:
+                  loan:
+                    - Peminjaman ini sudah dikembalikan sebelumnya.
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Sanctum
+
+  schemas:
+    BookSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        title:
+          type: string
+          example: Clean Architecture
+        author:
+          type: string
+          example: Robert C. Martin
+        isbn:
+          type: string
+          example: "978-0134494166"
+        stock:
+          type: integer
+          example: 4
+
+    BookLoanWithBook:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 10
+        user_id:
+          type: integer
+          example: 1
+        book_id:
+          type: integer
+          example: 1
+        borrowed_at:
+          type: string
+          format: date-time
+          example: "2026-11-29T18:15:00+00:00"
+        returned_at:
+          type: string
+          format: date-time
+          nullable: true
+          example: null
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        book:
+          $ref: "#/components/schemas/BookSummary"
+
+    ValidationError:
+      type: object
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+
+  responses:
+    UnauthorizedError:
+      description: Token Sanctum tidak ada atau tidak valid
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+                example: Unauthenticated.
+    NotFoundError:
+      description: Resource buku atau peminjaman tidak ditemukan
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+                example: Data tidak ditemukan.

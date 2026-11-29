@@ -5,9 +5,13 @@ defineProps({
     default: () => [],
   },
   loading: Boolean,
+  borrowingBookId: {
+    type: Number,
+    default: null,
+  },
 });
 
-defineEmits(['edit', 'delete']);
+defineEmits(['edit', 'delete', 'borrow']);
 </script>
 
 <template>
@@ -57,6 +61,14 @@ defineEmits(['edit', 'delete']);
             </td>
             <td style="text-align: right;">
               <div class="action-buttons">
+                <button
+                  class="btn-primary btn-xs"
+                  :disabled="borrowingBookId === book.id"
+                  @click="$emit('borrow', book.id)"
+                  title="Pinjam Buku"
+                >
+                  {{ borrowingBookId === book.id ? 'Meminjam...' : 'Pinjam' }}
+                </button>
                 <button
                   class="btn-secondary btn-xs"
                   @click="$emit('edit', book)"

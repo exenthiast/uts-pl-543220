@@ -1,7 +1,7 @@
 # Environments & Secrets
 .env
-.env.backup
-.env.production
+.env.*
+!.env.example
 *.key
 
 # Dependencies & Vendors

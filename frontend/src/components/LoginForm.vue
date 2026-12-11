@@ -60,7 +60,6 @@ const handleSubmit = () => {
           <span v-else>Masuk ke Aplikasi</span>
         </button>
       </form>
-
     </div>
   </div>
 </template>
@@ -130,28 +129,6 @@ const handleSubmit = () => {
   padding: 0.75rem;
 }
 
-.auth-hint {
-  margin-top: 1.75rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--color-border);
-  font-size: 0.8rem;
-  color: var(--color-ink-muted);
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
 
-.hint-label {
-  font-weight: 600;
-  color: var(--color-ink);
-}
 
-.auth-hint code {
-  font-family: var(--font-mono);
-  background-color: var(--color-surface-hover);
-  padding: 0.2rem 0.4rem;
-  border-radius: var(--radius-sm);
-  width: fit-content;
-  color: var(--color-ink);
-}
 </style>

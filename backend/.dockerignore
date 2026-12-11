@@ -1,14 +1,38 @@
-.git
-.github
-.env
-.env.*
-!.env.example
-vendor
-node_modules
-tests
-phpunit.xml
+# Repository metadata and local environment files, including nested copies.
+**/.git
+**/.github
+**/.env
+**/.env.*
+
+# Dependencies are installed inside the image from the committed manifests.
+**/vendor
+**/node_modules
+
+# Test suites, standalone tests, and test-generated artifacts.
+**/tests
+**/test
+**/__tests__
+**/*Test.php
+**/*.test.*
+**/*.spec.*
+**/phpunit*.xml*
+**/.phpunit.cache
+**/.phpunit.result.cache
+**/coverage
+
+# Local database, uploads, sessions, logs, and generated Laravel caches.
+database/**/*.sqlite*
+storage/**
+!storage/**/.gitignore
+bootstrap/cache/**
+!bootstrap/cache/.gitignore
+**/*.log
+**/*.key
+
+# Local documentation and editor settings are not runtime inputs.
 *.md
 .editorconfig
 .gitattributes
-.DS_Store
-storage/*.key
+**/.DS_Store
+**/.vscode
+**/.idea

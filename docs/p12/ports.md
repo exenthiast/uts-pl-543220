@@ -128,3 +128,17 @@ Screenshot 2B memakai cuplikan Compose akhir ketujuh service dengan hanya dua
 Screenshot pendukung: tabel ini, `docker compose ps`, mapping port dan Grafana.
 Jangan screenshot `.env`, konfigurasi terinterpolasi, credential, backup atau log mentah.
 Tahap 6 belum dimulai; tunggu konfirmasi checkpoint pengguna.
+
+
+## Pembaruan penyimpanan Tahap 7
+
+Setelah persetujuan pengguna, image database/monitoring diperbarui ke digest
+terverifikasi. Port dan alasan akses pada tabel di atas tetap sama. Alias volume
+sekarang memakai salinan `uts_db_data_p12_v2`, `uts_prometheus_data_p12_v2`, dan
+`uts_grafana_data_p12_v2`; tiga volume asal tetap tersedia untuk rollback. Shadow
+internal tanpa port publik diuji sebelum cutover. Data PostgreSQL, dashboard/
+permission Grafana dan marker histori Prometheus terpelihara; seluruh targetUP.
+Snapshot/hasil uji Tahap5 di atas adalah catatan historis, bukan klaim volume akhir
+masih bernama sama. Node-exporter1.13.1 kini49collector,34sukses/15NO_DATA yang
+dibuktikan probe terisolasi; tidak mengubah collector untuk menghilangkan warning.
+Rincian versi, migrasi, bukti dan risiko tersisa ada di [hasil Trivy](trivy-results.md).

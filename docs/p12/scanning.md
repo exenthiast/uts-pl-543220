@@ -1,9 +1,9 @@
 # P12 Trivy — kebijakan dan verifikasi Tahap 6
 
 Cakupan, kebijakan pelaporan dan pemasangan tool privat disetujui pengguna sebelum
-penerapan. Tahap ini membuat konfigurasi otomatis dan memvalidasinya. Scan lokal
-Tahap 7 dan run GitHub Actions **belum dijalankan**; tidak ada jumlah CVE yang
-klaimnya didasarkan pada uji dummy atau keberhasilan lint.
+penerapan. Tahap 6 membuat konfigurasi otomatis dan memvalidasinya. Target image di dokumen
+ini telah disinkronkan setelah aktivasi Tahap 7; hasil scan nyata ada pada
+[hasil Trivy lokal](trivy-results.md). Run GitHub Actions belum dijalankan.
 
 ## Cakupan yang disetujui
 
@@ -121,11 +121,11 @@ while IFS='|' read -r scan_service scan_image; do
     --exit-code 0 --format json --no-progress \
     --output "$report_dir/$scan_service.json" "$scan_image"
 done <<'P12_IMAGES'
-db|postgres@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea
-prometheus|prom/prometheus@sha256:f6639335d34a77d9d9db382b92eeb7fc00934be8eae81dbc03b31cfe90411a94
-grafana|grafana/grafana@sha256:408afb9726de5122b00a2576763a8a57a3c86d5b0eff5305bc994ceb3eb96c3f
-cadvisor|gcr.io/cadvisor/cadvisor@sha256:3cde6faf0791ebf7b41d6f8ae7145466fed712ea6f252c935294d2608b1af388
-node-exporter|prom/node-exporter@sha256:4032c6d5bfd752342c3e631c2f1de93ba6b86c41db6b167b9a35372c139e7706
+db|postgres:16.16-alpine3.24@sha256:ac201f17237b0d5ef84ca3c8e6a3cc4923d97d11b22a91806f202b2b567291d1
+prometheus|prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+grafana|grafana/grafana:13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
+cadvisor|ghcr.io/google/cadvisor:0.61.1@sha256:4929b70e82079d001d0028b85d6a4dd25ad4666b719455c9542b983489963916
+node-exporter|prom/node-exporter:v1.13.1@sha256:7296504d4ada44b7d7ab4431e27e9f9900d8488f8d55842f4b12ae2704e16dfe
 P12_IMAGES
 ```
 
@@ -135,7 +135,7 @@ keterbatasan sebelum membuat ringkasan untuk PDF. Jika image runtime berubah,
 sinkronkan target matrix dan bukti; jangan menyatakan scan image lama berlaku.
 Tidak mengklaim bit-identik antara dua build, atau hasil identik antarwaktu DB.
 
-## Status verifikasi Tahap 6 dan checkpoint
+## Status historis verifikasi saat Tahap 6
 
 | Pemeriksaan | Status |
 | --- | --- |
@@ -157,7 +157,8 @@ Menurut soal runner organisasi tidak berjalan; tidak membuat bukti run fiktif.
 
 Screenshot tahap ini PENDUKUNG: trigger, versi/pin, severity, ignore-unfixed,
 exit-code, target, commit dan lint. Bukti scan lokal WAJIB PDF baru dari Tahap 7.
-Berhenti pada checkpoint Tahap 6; tunggu konfirmasi sebelum scan lokal.
+Checkpoint Tahap 6 telah dikonfirmasi pengguna. Scan lokal, remediasi, migrasi
+dan hasil akhir Tahap 7 dicatat pada [hasil Trivy lokal](trivy-results.md).
 
 ## Sumber resmi
 

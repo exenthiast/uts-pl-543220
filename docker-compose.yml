@@ -7,7 +7,7 @@
 services:
   # 1. Service Basis Data: PostgreSQL 16 Alpine
   db:
-    image: postgres:16-alpine
+    image: postgres:16.16-alpine3.24@sha256:ac201f17237b0d5ef84ca3c8e6a3cc4923d97d11b22a91806f202b2b567291d1
     container_name: uts-db
     restart: unless-stopped
     environment:
@@ -101,7 +101,7 @@ services:
 
   # 4. Service Prometheus: Metric Collection & Alert Evaluation (P11)
   prometheus:
-    image: prom/prometheus:v2.54.1
+    image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
     container_name: uts-prometheus
     restart: unless-stopped
     command:
@@ -122,7 +122,7 @@ services:
 
   # 5. Service Grafana: Metrics Visualization & Dashboards (P11)
   grafana:
-    image: grafana/grafana:11.2.0
+    image: grafana/grafana:13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
     container_name: uts-grafana
     restart: unless-stopped
     ports:
@@ -142,7 +142,7 @@ services:
 
   # 6. Service cAdvisor: Container Resource Metrics Collector (P11)
   cadvisor:
-    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    image: ghcr.io/google/cadvisor:0.61.1@sha256:4929b70e82079d001d0028b85d6a4dd25ad4666b719455c9542b983489963916
     container_name: uts-cadvisor
     restart: unless-stopped
     privileged: true
@@ -157,7 +157,7 @@ services:
 
   # 7. Service Node Exporter: Host OS & Hardware Metrics Collector (P11)
   node-exporter:
-    image: prom/node-exporter:v1.8.2
+    image: prom/node-exporter:v1.13.1@sha256:7296504d4ada44b7d7ab4431e27e9f9900d8488f8d55842f4b12ae2704e16dfe
     container_name: uts-node-exporter
     restart: unless-stopped
     command:
@@ -172,11 +172,11 @@ services:
 # Named volume untuk memastikan persistensi data saat container dimatikan
 volumes:
   db_data:
-    name: uts_db_data
+    name: uts_db_data_p12_v2
   prometheus_data:
-    name: uts_prometheus_data
+    name: uts_prometheus_data_p12_v2
   grafana_data:
-    name: uts_grafana_data
+    name: uts_grafana_data_p12_v2
 
 # Jaringan bridge internal terisolasi antar container
 networks:

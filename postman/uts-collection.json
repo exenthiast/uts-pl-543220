@@ -20,6 +20,11 @@
 			"key": "book_id",
 			"value": "1",
 			"type": "string"
+		},
+		{
+			"key": "demo_password",
+			"value": "",
+			"type": "string"
 		}
 	],
 	"item": [

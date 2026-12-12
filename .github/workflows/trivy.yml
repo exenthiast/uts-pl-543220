@@ -1,0 +1,144 @@
+name: P12 Trivy vulnerability scans
+
+"on":
+  push:
+  schedule:
+    - cron: '0 2 * * 1' # Monday 02:00 UTC / 09:00 WIB
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Match the laptop's Docker Linux ARM64 platform. Findings still depend on DB time
+# and application image contents; equal flags do not imply identical results.
+env:
+  TRIVY_VERSION: '0.77.0'
+
+jobs:
+  dependencies:
+    name: Repository dependencies
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned Trivy
+        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+        with:
+          version: v0.77.0
+          cache: false
+      - name: Record scanner version and scan dependencies
+        shell: bash
+        env:
+          SCAN_REPORT: ${{ runner.temp }}/trivy-dependencies.json
+        run: |
+          set -euo pipefail
+          trivy --version
+          command -v jq
+          # Local dependency copies/build artifacts are excluded for parity with
+          # a clean CI checkout. Root source lockfiles remain in scan scope.
+          trivy fs --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
+            --include-dev-deps --exit-code 0 --format json --no-progress \
+            --skip-dirs .git --skip-dirs backend/vendor \
+            --skip-dirs frontend/node_modules --skip-dirs frontend/dist \
+            --skip-dirs backend/storage --output "$SCAN_REPORT" .
+          {
+            printf '### Repository dependencies\n\n'
+            printf 'Trivy %s; vuln; HIGH,CRITICAL; ignore-unfixed; report only.\n\n' "$TRIVY_VERSION"
+            printf '| Severity | Findings |\n| --- | ---: |\n'
+            jq -r '[.Results[]?.Vulnerabilities[]?] as $v |
+              "| HIGH | \([$v[] | select(.Severity == "HIGH")] | length) |\n| CRITICAL | \([$v[] | select(.Severity == "CRITICAL")] | length) |"' "$SCAN_REPORT"
+            printf '\nFiltered counts do not describe all vulnerabilities. Tool errors fail this job.\n'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  images:
+    name: Image / ${{ matrix.service }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - service: backend
+            build: true
+            context: backend
+            image: uts-pl-543220-backend:p12-scan
+          - service: frontend
+            build: true
+            context: frontend
+            image: uts-pl-543220-frontend:p12-scan
+          - service: db
+            build: false
+            context: ''
+            image: postgres:16.16-alpine3.24@sha256:ac201f17237b0d5ef84ca3c8e6a3cc4923d97d11b22a91806f202b2b567291d1
+          - service: prometheus
+            build: false
+            context: ''
+            image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+          - service: grafana
+            build: false
+            context: ''
+            image: grafana/grafana:13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
+          - service: cadvisor
+            build: false
+            context: ''
+            image: ghcr.io/google/cadvisor:0.61.1@sha256:4929b70e82079d001d0028b85d6a4dd25ad4666b719455c9542b983489963916
+          - service: node-exporter
+            build: false
+            context: ''
+            image: prom/node-exporter:v1.13.1@sha256:7296504d4ada44b7d7ab4431e27e9f9900d8488f8d55842f4b12ae2704e16dfe
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build application image with the Compose contexts and args
+        if: matrix.build
+        shell: bash
+        env:
+          BUILD_CONTEXT: ${{ matrix.context }}
+          SCAN_IMAGE: ${{ matrix.image }}
+        run: |
+          set -euo pipefail
+          args=(--platform linux/arm64 --file "$BUILD_CONTEXT/Dockerfile" --tag "$SCAN_IMAGE")
+          if [[ "$BUILD_CONTEXT" == frontend ]]; then
+            args+=(--build-arg VITE_API_BASE_URL=/api)
+          fi
+          docker build "${args[@]}" "$BUILD_CONTEXT"
+      - name: Pull the verified database or monitoring image
+        if: ${{ !matrix.build }}
+        shell: bash
+        env:
+          SCAN_IMAGE: ${{ matrix.image }}
+        run: docker pull --platform linux/arm64 "$SCAN_IMAGE"
+      - name: Install pinned Trivy
+        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+        with:
+          version: v0.77.0
+          cache: false
+      - name: Record target and scan image
+        shell: bash
+        env:
+          SCAN_IMAGE: ${{ matrix.image }}
+          SCAN_SERVICE: ${{ matrix.service }}
+          SCAN_REPORT: ${{ runner.temp }}/trivy-image.json
+        run: |
+          set -euo pipefail
+          trivy --version
+          command -v jq
+          docker image inspect --format '{{.Id}} {{.Os}}/{{.Architecture}}' "$SCAN_IMAGE"
+          trivy image --image-src docker --platform linux/arm64 \
+            --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
+            --exit-code 0 --format json --no-progress --output "$SCAN_REPORT" "$SCAN_IMAGE"
+          {
+            printf '### Image: %s\n\n' "$SCAN_SERVICE"
+            printf 'Target: `%s`\n\n' "$SCAN_IMAGE"
+            printf 'Trivy %s; linux/arm64; vuln; HIGH,CRITICAL; ignore-unfixed; report only.\n\n' "$TRIVY_VERSION"
+            printf '| Severity | Findings |\n| --- | ---: |\n'
+            jq -r '[.Results[]?.Vulnerabilities[]?] as $v |
+              "| HIGH | \([$v[] | select(.Severity == "HIGH")] | length) |\n| CRITICAL | \([$v[] | select(.Severity == "CRITICAL")] | length) |"' "$SCAN_REPORT"
+            printf '\nFiltered counts do not describe all vulnerabilities. Tool errors fail this job.\n'
+          } >> "$GITHUB_STEP_SUMMARY"

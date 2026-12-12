@@ -17,7 +17,7 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $password = env('DEMO_USER_PASSWORD');
+        $password = config('seeding.demo_user_password');
 
         if (! is_string($password) || $password === '') {
             throw new \RuntimeException('Set DEMO_USER_PASSWORD before running database seeders.');

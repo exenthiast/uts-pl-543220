@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 256" width="1080" height="256" role="img" aria-labelledby="title">
+  <title id="title">Katalog Pustaka</title>
+  <rect width="1080" height="256" rx="16" fill="#0f1c32"/>
+  <g font-family="Arial, sans-serif" font-size="16" font-weight="bold" letter-spacing="4" fill="#ffbd72">
+    <path d="M62 65h42" stroke="#ffbd72" stroke-width="3"/>
+    <text x="120" y="71">KEPL / 2026</text>
+  </g>
+  <text x="57" y="159" font-family="Georgia, 'Times New Roman', serif" font-size="84" letter-spacing="-3" fill="#fff8e9">Katalog Pustaka</text>
+  <text x="62" y="207" font-family="Arial, sans-serif" font-size="20" letter-spacing="1" fill="#bdcfe2">Laravel 13   ·   Vue 3   ·   PostgreSQL 16</text>
+
+  <!-- Open book with a rising sun and a ribbon bookmark. -->
+  <circle cx="868" cy="115" r="84" fill="#ffbd72"/>
+  <g fill="none" stroke="#ffbd72" stroke-width="2">
+    <path d="M748 49v26m-13-13h26m198-30v18m-9-9h18m42 24v28m-14-14h28"/>
+    <circle cx="713" cy="105" r="3"/>
+    <circle cx="981" cy="86" r="2"/>
+  </g>
+  <g stroke="#0f1c32" stroke-width="4" stroke-linejoin="round">
+    <path fill="#62c8b6" d="M706 123q95-16 162 32 67-48 162-32v98q-86-25-162 8-76-33-162-8z"/>
+    <path fill="#ffebc7" d="M722 100q84-4 146 52 62-56 146-52v104q-78-19-146 19-68-38-146-19z"/>
+    <path fill="#fff8e9" d="M743 79q72 1 125 63 53-62 125-63v108q-74-1-125 36-51-37-125-36z"/>
+    <path d="M868 142v81"/>
+    <path fill="#ed785e" d="M937 91q13-6 27-8v128l-14-10-13 16z"/>
+  </g>
+  <path d="M765 111q48 9 83 46m-83-22q46 7 83 40m-83-15q45 7 83 33m40-36q15-16 31-25m-31 43q16-14 31-22m-31 40q16-11 31-17" fill="none" stroke="#b4a790" stroke-width="3" stroke-linecap="round"/>
+</svg>
